@@ -1,0 +1,137 @@
+# Medical CLIP Training Configuration
+# Usage:
+#   python train_mae.py config/ECGFM_CLIP.yaml   # Step 1: MAE pretraining
+#   python train_clip.py config/ECGFM_CLIP.yaml  # Step 2: CLIP training
+
+# ============================================================================
+# Data Settings
+# ============================================================================
+data_mode: '1d'  # Options: '1d', '2d', '3d'
+excel_file: "/mnt/nas107/ds_ecgfm/IDs/kevin/code/total_text_data_refined.xlsx"
+data_root: ""
+text_column: 'text'
+signal_path_column: 'path'
+class_column: null  # Column for class labels in t-SNE visualization (set to column name if available)
+
+# Input
+input_size: [5000]
+input_channels: 12
+norm_mode: 'zscore'  # 'zscore', 'minmax', 'hu'
+
+# ============================================================================
+# Signal Encoder
+# ============================================================================
+encoder_type: 'vit'  # Options: 'vit', 'custom_vit', 'hiera'
+use_rope: false  # Rotary Position Embedding (only for custom_vit)
+
+# MONAI ViT settings (used when encoder_type='vit')
+monai_patch_size: 25    # 5000 / 25 = 200 patches
+monai_embed_dim: 768
+monai_num_heads: 12
+monai_num_layers: 12
+monai_mlp_dim: 3072
+
+# Hiera settings (used when encoder_type='hiera')
+hiera_embed_dim: 96
+hiera_depths: [2, 2, 6, 2]
+hiera_num_heads: [3, 6, 12, 24]
+hiera_window_size: 8
+hiera_multi_layer: true  # Use multi-layer feature fusion for CLIP
+hiera_decoder_dim: 256
+hiera_decoder_depth: 4
+hiera_decoder_heads: 8
+
+# ============================================================================
+# Text Encoder
+# ============================================================================
+# Options: 'biomedbert', 'pubmedbert', 'medcpt', 'bge-m3'
+text_encoder_type: 'medcpt'
+embed_dim: 512  # Common projection dimension
+
+# ============================================================================
+# Training
+# ============================================================================
+seed: 42
+epochs: 50
+batch_size: 512
+warmup_epochs: 2
+grad_clip: 1.0
+weight_decay: 0.01
+use_amp: true
+num_workers: 4
+
+# Learning rates
+lr_projection: 0.0001
+lr_text_encoder: 0.00001
+lr_signal_encoder: 0.00001
+
+# Freeze settings
+freeze_text_encoder: true
+freeze_signal_encoder: false
+use_pretrained_signal_encoder: true  # Load from logs/{config}/mae_*.pt
+freeze_text_projection_after: 10  # Freeze text projection after N epochs (0=never)
+
+# Loss: 'clip' or 'siglip'
+loss_type: 'clip'
+siglip_bias: -10.0
+
+# Curriculum Learning (each can be enabled independently)
+curriculum_temperature: false
+curriculum_temp_start: 0.2
+curriculum_temp_end: 0.07
+curriculum_text_aug: false
+curriculum_aug_start: 0.0
+curriculum_aug_end: 0.5
+curriculum_easy_to_hard: false
+curriculum_sample_start: 0.3
+curriculum_sample_end: 1.0
+
+# SWA (Stochastic Weight Averaging)
+use_swa: true
+swa_start_ratio: 0.75  # Start SWA at 75% of training
+swa_lr: 0.0001  # Same as lr_projection
+
+# EMR Fusion (not available for ECG data)
+use_emr_fusion: false
+fusion_type: 'gated'  # Options: 'gated', 'cross_attention', 'film'
+
+# ============================================================================
+# Augmentation
+# ============================================================================
+use_augmentation: true
+aug_noise_prob: 0.3
+aug_noise_std: 0.05
+
+use_text_augmentation: true
+text_aug_prob: 0.3
+text_aug_aeda_prob: 0.5
+text_aug_aeda_ratio: 0.1
+text_aug_sent_drop_prob: 0.3
+
+# ============================================================================
+# Logging & Visualization
+# ============================================================================
+log_every_n_steps: 1000
+eval_every_n_epochs: 2
+compute_retrieval_every_n_epochs: 2
+save_tsne_every_n_epochs: 1
+tsne_num_samples: 500
+
+# ============================================================================
+# MAE Pretraining (train_mae.py)
+# ============================================================================
+mae_epochs: 100
+mae_batch_size: 256
+mae_lr: 0.0001
+mae_warmup_epochs: 5
+mae_val_interval: 5
+mae_mask_ratio: 0.5
+mae_curriculum_masking: false  # Gradually increase mask ratio during training
+mae_mask_ratio_start: 0.3     # Starting mask ratio (if curriculum enabled)
+mae_mask_ratio_end: 0.5       # Ending mask ratio (if curriculum enabled)
+mae_recon_weight: 1.0
+mae_contrastive_weight: 0.1
+mae_cosine_weight: 0.1  # Cosine similarity loss for semantic consistency
+mae_freq_weight: 0.0001
+mae_use_loss_norm: false  # Enable Loss Scale Normalization for auto loss balancing (AMP compatible)
+mae_loss_norm_momentum: 0.99  # EMA momentum for loss normalization (higher = more stable)

@@ -1,0 +1,102 @@
+# 1D ECG | MONAI ViT | SigLIP loss
+# python train_mae.py config/ECGFM_SIGLIP.yaml
+# python train_clip.py config/ECGFM_SIGLIP.yaml
+
+# === Data ===
+data_mode: '1d'
+excel_file: "/mnt/nas107/ds_ecgfm/IDs/kevin/code/total_text_data_refined.xlsx"
+data_root: ""
+text_column: 'text'
+signal_path_column: 'path'
+class_column: 'class_information'
+input_size: [5000]
+input_channels: 12
+norm_mode: 'zscore'
+
+# === Signal Encoder ===
+encoder_type: 'vit'
+monai_patch_size: 25
+monai_embed_dim: 768
+monai_num_heads: 12
+monai_num_layers: 12
+monai_mlp_dim: 3072
+
+# === Text Encoder ===
+text_encoder_type: 'medcpt'
+embed_dim: 512
+freeze_text_encoder: true
+gradual_unfreeze: false
+unfreeze_start_epoch: 5
+unfreeze_end_epoch: 25
+
+# === Training ===
+seed: 42
+epochs: 50
+batch_size: 512
+auto_batch_size: true
+warmup_epochs: 2
+grad_clip: 1.0
+weight_decay: 0.01
+use_amp: true
+num_workers: 4
+
+lr_projection: 0.0001
+lr_text_encoder: 0.00001
+lr_signal_encoder: 0.00001
+
+freeze_signal_encoder: false
+use_pretrained_signal_encoder: true
+freeze_text_projection_after: 10
+
+loss_type: 'siglip'
+siglip_bias: -10.0
+
+# === SWA ===
+use_swa: true
+swa_start_ratio: 0.75
+swa_lr: 0.0001
+
+# === CLIP Curriculum ===
+curriculum_temperature: false
+curriculum_temp_start: 0.2
+curriculum_temp_end: 0.07
+curriculum_text_aug: false
+curriculum_aug_start: 0.0
+curriculum_aug_end: 0.5
+curriculum_easy_to_hard: false
+curriculum_sample_start: 0.3
+curriculum_sample_end: 1.0
+
+# === Augmentation ===
+use_augmentation: true
+aug_noise_prob: 0.3
+aug_noise_std: 0.05
+
+use_text_augmentation: true
+text_aug_prob: 0.3
+text_aug_aeda_prob: 0.5
+text_aug_aeda_ratio: 0.1
+text_aug_sent_drop_prob: 0.3
+
+# === MAE ===
+mae_epochs: 100
+mae_batch_size: 128
+mae_lr: 0.0001
+mae_warmup_epochs: 5
+mae_val_interval: 5
+mae_mask_ratio: 0.5
+mae_recon_weight: 1.0
+mae_contrastive_weight: 0.1
+mae_cosine_weight: 0.1
+mae_freq_weight: 0.0001
+mae_use_loss_norm: false
+mae_viz_mask_ratio: null
+mae_curriculum_masking: false
+mae_mask_ratio_start: 0.3
+mae_mask_ratio_end: 0.5
+
+# === Logging ===
+eval_every_n_epochs: 2
+compute_retrieval_every_n_epochs: 2
+save_tsne_every_n_epochs: 1
+tsne_num_samples: 500

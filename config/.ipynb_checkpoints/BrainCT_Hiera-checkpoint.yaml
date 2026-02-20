@@ -1,0 +1,129 @@
+# Medical CLIP Training Configuration
+# Usage:
+#   python train_mae.py config/BrainCT.yaml   # Step 1: MAE pretraining
+#   python train_clip.py config/BrainCT.yaml  # Step 2: CLIP training
+
+# ============================================================================
+# Data Settings
+# ============================================================================
+data_mode: '3d'  # Options: '1d', '2d', '3d'
+
+excel_file: "/mnt/nas100/Brain_ER/IDs/kevin/new_판독문_초진기록_통합_withImagePath_Refined_Final.xlsx"
+# excel_file: "/mnt/nas100/Brain_ER/IDs/jiyechoi88/xlsx_files/new_판독문_초진기록_통합_withImagePath_Refined_Final.xlsx"
+data_root: "/mnt/nas100/Brain_ER/data/BrainCT_NIfTI/"
+text_column: 'refined_report'
+signal_path_column: 'image_path'
+class_column: 'class_information'  # Column for class labels in t-SNE visualization
+emr_column: 'refined_emr'  # EMR (초진기록) column for fusion
+
+# Input
+input_size: [32, 384, 384]  # [depth, height, width]
+input_channels: 1
+norm_mode: 'hu'  # 'zscore', 'minmax', 'hu'
+hu_min: 0
+hu_max: 120
+
+# ============================================================================
+# Signal Encoder
+# ============================================================================
+encoder_type: 'hiera'  # Options: 'vit', 'custom_vit', 'hiera'
+use_rope: false  # Rotary Position Embedding (only for custom_vit)
+
+# MONAI ViT settings (used when encoder_type='vit')
+# Anisotropic patch size for (32, 384, 384) input: [depth, height, width]
+# Results in 8 x 8 x 8 = 512 patches
+monai_patch_size: [4, 24, 24]
+monai_embed_dim: 768
+monai_num_heads: 12
+monai_num_layers: 12
+monai_mlp_dim: 3072
+
+# Hiera settings (used when encoder_type='hiera')
+hiera_embed_dim: 96
+hiera_depths: [6, 4, 2, 2]
+hiera_num_heads: [3, 6, 12, 24]
+hiera_window_size: 4
+hiera_multi_layer: true  # Use multi-layer feature fusion for CLIP
+hiera_decoder_dim: 256
+hiera_decoder_depth: 4
+hiera_decoder_heads: 8
+
+# ============================================================================
+# Text Encoder
+# ============================================================================
+# Options: 'biomedbert', 'pubmedbert', 'medcpt', 'bge-m3'
+text_encoder_type: 'medcpt'
+embed_dim: 512  # Common projection dimension
+
+# ============================================================================
+# Training
+# ============================================================================
+seed: 42
+epochs: 100
+batch_size: 32
+warmup_epochs: 2
+grad_clip: 1.0
+weight_decay: 0.01
+use_amp: true
+num_workers: 4
+
+# Learning rates
+lr_projection: 0.0001
+lr_text_encoder: 0.00001
+lr_signal_encoder: 0.00001
+
+# Freeze settings
+freeze_text_encoder: true
+freeze_signal_encoder: false
+use_pretrained_signal_encoder: true  # Load from logs/{config}/mae_*.pt
+freeze_text_projection_after: 10  # Freeze text projection after N epochs (0=never)
+
+# Loss: 'clip' or 'siglip'
+loss_type: 'siglip'
+siglip_bias: -10.0
+
+# SWA (Stochastic Weight Averaging)
+use_swa: true
+swa_start_ratio: 0.75  # Start SWA at 75% of training
+swa_lr: 0.0001  # Same as lr_projection
+
+# EMR Fusion (Signal + EMR → Fused, then contrast with Report)
+use_emr_fusion: true  # Enable EMR + Signal fusion for CLIP
+fusion_type: 'gated'  # Options: 'gated', 'cross_attention', 'film'
+
+# ============================================================================
+# Augmentation
+# ============================================================================
+use_augmentation: true
+aug_noise_prob: 0.3
+aug_noise_std: 0.05
+aug_contrast_prob: 0.2
+aug_smooth_prob: 0.1
+
+use_text_augmentation: true
+text_aug_prob: 0.3
+text_aug_aeda_prob: 0.5
+text_aug_aeda_ratio: 0.1
+text_aug_sent_drop_prob: 0.3
+
+# ============================================================================
+# Logging & Visualization
+# ============================================================================
+log_every_n_steps: 1000
+eval_every_n_epochs: 2
+compute_retrieval_every_n_epochs: 1
+save_tsne_every_n_epochs: 1
+tsne_num_samples: 500
+
+# ============================================================================
+# MAE Pretraining (train_mae.py)
+# ============================================================================
+mae_epochs: 100
+mae_batch_size: 32
+mae_lr: 0.0001
+mae_warmup_epochs: 5
+mae_val_interval: 5
+mae_mask_ratio: 0.75
+mae_recon_weight: 1.0
+mae_contrastive_weight: 0.1
+mae_freq_weight: 0.0  # 0 for 3D (FFT not applicable)

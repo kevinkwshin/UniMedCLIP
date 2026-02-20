@@ -1,0 +1,29 @@
+# 학습/실험 출력 (용량 큼, 저장소 미포함)
+logs/
+
+# Hugging Face 모델 캐시 (다운로드 스크립트로 로컬 생성)
+huggingface_models/
+hugginface_models/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.env
+.venv
+venv/
+ENV/
+
+# IDE / OS
+.idea/
+.vscode/
+.claude/
+*.swp
+.DS_Store
+
+# 데이터/가중치 (선택: 공개하지 않을 경우)
+# data/
+*.pt
+*.pth

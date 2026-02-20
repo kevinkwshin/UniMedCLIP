@@ -1,0 +1,108 @@
+# 3D Brain CT | Custom ViT + RoPE | SigLIP loss
+# python train_mae.py config/BrainCT_customViT.yaml
+# python train_clip.py config/BrainCT_customViT.yaml
+
+# === Data ===
+data_mode: '3d'
+excel_file: "/mnt/nas100/Brain_ER/IDs/kevin/new_판독문_초진기록_통합_withImagePath_Refined_Final.xlsx"
+# excel_file: "/mnt/nas100/Brain_ER/IDs/jiyechoi88/xlsx_files/new_판독문_초진기록_통합_withImagePath_Refined_Final.xlsx"
+data_root: "/mnt/nas100/Brain_ER/data/BrainCT_NIfTI/"
+text_column: 'refined_report'
+signal_path_column: 'image_path'
+class_column: 'class_information'
+emr_column: 'refined_emr'
+input_size: [32, 384, 384]
+input_channels: 1
+norm_mode: 'hu'
+hu_min: 0
+hu_max: 120
+
+# === Signal Encoder ===
+encoder_type: 'custom_vit'
+use_rope: true
+monai_patch_size: 16
+monai_embed_dim: 768
+monai_num_heads: 12
+monai_num_layers: 12
+monai_mlp_dim: 3072
+
+# === Text Encoder ===
+text_encoder_type: 'medcpt'
+embed_dim: 512
+freeze_text_encoder: true
+
+# === Training ===
+seed: 42
+epochs: 100
+batch_size: 16
+warmup_epochs: 2
+grad_clip: 1.0
+weight_decay: 0.01
+use_amp: true
+num_workers: 4
+
+lr_projection: 0.0001
+lr_text_encoder: 0.00001
+lr_signal_encoder: 0.00001
+
+freeze_signal_encoder: false
+use_pretrained_signal_encoder: true
+freeze_text_projection_after: 10
+
+loss_type: 'siglip'
+siglip_bias: -10.0
+
+use_emr_fusion: false
+fusion_type: 'gated'
+
+# === SWA ===
+use_swa: true
+swa_start_ratio: 0.75
+swa_lr: 0.0001
+
+# === CLIP Curriculum ===
+curriculum_temperature: false
+curriculum_temp_start: 0.2
+curriculum_temp_end: 0.07
+curriculum_text_aug: false
+curriculum_aug_start: 0.0
+curriculum_aug_end: 0.5
+curriculum_easy_to_hard: false
+curriculum_sample_start: 0.3
+curriculum_sample_end: 1.0
+
+# === Augmentation ===
+use_augmentation: true
+aug_noise_prob: 0.3
+aug_noise_std: 0.05
+aug_contrast_prob: 0.2
+aug_smooth_prob: 0.1
+
+use_text_augmentation: true
+text_aug_prob: 0.3
+text_aug_aeda_prob: 0.5
+text_aug_aeda_ratio: 0.1
+text_aug_sent_drop_prob: 0.3
+
+# === MAE ===
+mae_epochs: 100
+mae_batch_size: 12
+mae_lr: 0.0001
+mae_warmup_epochs: 5
+mae_val_interval: 2
+mae_mask_ratio: 0.75
+mae_recon_weight: 1.0
+mae_contrastive_weight: 0.1
+mae_cosine_weight: 0.1
+mae_freq_weight: 0.001
+mae_use_loss_norm: false
+mae_viz_mask_ratio: null
+mae_curriculum_masking: false
+mae_mask_ratio_start: 0.5
+mae_mask_ratio_end: 0.75
+
+# === Logging ===
+eval_every_n_epochs: 2
+compute_retrieval_every_n_epochs: 1
+save_tsne_every_n_epochs: 1
+tsne_num_samples: 500
